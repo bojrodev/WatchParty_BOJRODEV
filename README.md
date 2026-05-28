@@ -41,16 +41,12 @@
 <table>
   <tr>
     <td align="center">
-      <img src="https://via.placeholder.com/250x150/0a0e17/00e5ff?text=Dashboard" width="250" /><br />
-      <b>Server Dashboard</b>
+      <img src="https://github.com/user-attachments/assets/7be40b15-7186-4f5a-8654-a274e9375bd4" /><br />   
+      <b>Server Interface</b>
     </td>
     <td align="center">
-      <img src="https://via.placeholder.com/250x150/0a0e17/00e5ff?text=Processing" width="250" /><br />
-      <b>FFmpeg Processing</b>
-    </td>
-    <td align="center">
-      <img src="https://via.placeholder.com/250x150/0a0e17/00e5ff?text=Theater" width="250" /><br />
-      <b>Web Theater & Chat</b>
+      <img src="https://github.com/user-attachments/assets/099ac39c-b7fb-42be-8fa7-e61ea0142385" width="250" /><br />
+      <b>App Interface</b>
     </td>
   </tr>
 </table>
