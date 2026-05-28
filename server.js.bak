@@ -1,0 +1,35 @@
+const express = require('express');
+const app = express();
+const http = require('http').createServer(app);
+const io = require('socket.io')(http);
+
+// Serve 'public' folder for webpage, 'video' folder for movie
+app.use(express.static('public'));
+app.use('/video', express.static('video'));
+
+io.on('connection', (socket) => {
+    console.log('Someone connected to movie night!');
+
+    // Broadcast interaction-based sync commands (play/pause/seek)
+    socket.on('sync-video', (data) => {
+        // Sends to everyone EXCEPT sender
+        socket.broadcast.emit('sync-video', data); 
+    });
+
+    // Broadcast periodic sync heartbeat (host state update)
+    socket.on('periodic-sync', (data) => {
+        // Sends to everyone EXCEPT host (sender)
+        socket.broadcast.emit('periodic-sync', data);
+    });
+
+    // Broadcast chat messages
+    socket.on('chat-message', (msg) => {
+        // Sends to EVERYONE
+        io.emit('chat-message', msg); 
+    });
+});
+
+// Server on port 3000, listening on all network interfaces
+http.listen(3000, '0.0.0.0', () => {
+    console.log('Server is running! Your girlfriend can connect at http://<Your_Tailscale_IP>:3000');
+});

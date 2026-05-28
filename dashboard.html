@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>BOJRO N CHILL</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Inter:wght@400;600&display=swap');
+
+        :root {
+            --bg-dark: #0a0e17;
+            --bojro-blue: #00e5ff;
+            --panel-bg: rgba(19, 26, 42, 0.8);
+            --danger-red: #ff3366;
+        }
+
+        body { 
+            font-family: 'Inter', sans-serif; 
+            background: radial-gradient(circle at top, #111a2e 0%, var(--bg-dark) 100%);
+            color: white; 
+            margin: 0; padding: 40px; 
+            display: flex; flex-direction: column; align-items: center; 
+            height: 100vh; box-sizing: border-box;
+            user-select: none;
+        }
+
+        h1 {
+            font-family: 'Cinzel', serif;
+            font-size: 2.5rem; letter-spacing: 4px;
+            color: #fff; text-shadow: 0 0 20px rgba(0, 229, 255, 0.5);
+            margin-bottom: 30px;
+        }
+
+        .panel {
+            background: var(--panel-bg);
+            border: 1px solid rgba(0, 229, 255, 0.2);
+            border-radius: 12px;
+            padding: 30px; width: 100%; max-width: 500px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            display: flex; flex-direction: column; gap: 15px;
+        }
+
+        .file-label {
+            background: rgba(0,0,0,0.3); border: 1px dashed var(--bojro-blue);
+            padding: 20px; text-align: center; border-radius: 8px;
+            cursor: pointer; transition: 0.3s; color: #a0aec0;
+            font-weight: 600;
+        }
+        .file-label:hover { background: rgba(0, 229, 255, 0.1); color: white; }
+
+        select {
+            padding: 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1);
+            background: rgba(0,0,0,0.5); color: white; font-family: 'Inter', sans-serif;
+            outline: none; cursor: pointer; font-size: 1rem;
+        }
+        select:focus { border-color: var(--bojro-blue); }
+
+        button {
+            padding: 15px; border: none; border-radius: 8px;
+            background: var(--bojro-blue); color: black;
+            font-weight: bold; font-size: 1.1rem; text-transform: uppercase;
+            cursor: pointer; transition: 0.2s;
+        }
+        button:hover:not(:disabled) { box-shadow: 0 0 15px rgba(0, 229, 255, 0.4); transform: translateY(-2px); }
+        button:disabled { background: #333; color: #666; cursor: not-allowed; box-shadow: none; transform: none;}
+
+        .btn-group { display: flex; gap: 10px; margin-top: 10px; }
+        .btn-group button { flex: 1; padding: 12px; font-size: 0.9rem; }
+        
+        .server-btn { background: transparent; border: 2px solid #00ff88; color: #00ff88; }
+        .server-btn:hover:not(:disabled) { background: rgba(0, 255, 136, 0.1); box-shadow: 0 0 15px rgba(0, 255, 136, 0.4); }
+
+        .clear-btn { background: transparent; border: 2px solid var(--danger-red); color: var(--danger-red); }
+        .clear-btn:hover { background: rgba(255, 51, 102, 0.1); box-shadow: 0 0 15px rgba(255, 51, 102, 0.4); }
+
+        .progress-container { width: 100%; background: #222; border-radius: 8px; height: 10px; overflow: hidden;}
+        .progress-bar { height: 100%; width: 0%; background: var(--bojro-blue); transition: width 0.2s; box-shadow: 0 0 10px var(--bojro-blue);}
+        #status { font-size: 0.9rem; color: var(--bojro-blue); text-align: center; }
+
+    </style>
+</head>
+<body>
+
+    <h1>BOJRO N CHILL</h1>
+
+    <div class="panel">
+        <div class="file-label" id="fileSelector">
+            📁 Click to Select Movie
+        </div>
+
+        <select id="hardwareSelect">
+            <option value="nvidia">NVIDIA GPU (Fastest)</option>
+            <option value="amd">AMD Radeon GPU</option>
+            <option value="intel">Intel Integrated Graphics</option>
+            <option value="cpu">Standard CPU (Compatibility Mode)</option>
+        </select>
+
+        <button id="convertBtn" disabled>Process Movie</button>
+
+        <div class="progress-container">
+            <div class="progress-bar" id="progressBar"></div>
+        </div>
+        <div id="status">Awaiting Input...</div>
+
+        <div class="btn-group">
+            <button id="serverBtn" class="server-btn">Start Server</button>
+            <button id="stopServerBtn" class="clear-btn" style="display: none;">Stop Server</button>
+            <button id="clearBtn" class="clear-btn">Clear Cache</button>
+        </div>
+    </div>
+
+    <script>
+        const { ipcRenderer } = require('electron');
+        
+        const fileSelector = document.getElementById('fileSelector');
+        const convertBtn = document.getElementById('convertBtn');
+        const serverBtn = document.getElementById('serverBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const hardwareSelect = document.getElementById('hardwareSelect');
+        const progressBar = document.getElementById('progressBar');
+        const statusText = document.getElementById('status');
+        const stopServerBtn = document.getElementById('stopServerBtn');
+
+        let selectedFilePath = '';
+
+        fileSelector.addEventListener('click', async () => {
+            const filePath = await ipcRenderer.invoke('dialog:openFile');
+            if (filePath) {
+                selectedFilePath = filePath;
+                const fileName = filePath.split('\\').pop().split('/').pop(); 
+                fileSelector.innerText = `🎥 ${fileName}`;
+                convertBtn.disabled = false;
+            }
+        });
+
+        convertBtn.addEventListener('click', () => {
+            convertBtn.disabled = true;
+            statusText.innerText = "Initializing Engine...";
+            statusText.style.color = 'var(--bojro-blue)';
+            progressBar.style.background = 'var(--bojro-blue)';
+            progressBar.style.width = '0%';
+            
+            ipcRenderer.send('start-conversion', { 
+                path: selectedFilePath, 
+                hardware: hardwareSelect.value 
+            });
+        });
+
+        clearBtn.addEventListener('click', () => {
+            ipcRenderer.send('clear-cache');
+            statusText.innerText = "Cache Cleared!";
+            statusText.style.color = 'var(--danger-red)';
+            progressBar.style.width = '0%';
+        });
+
+        serverBtn.addEventListener('click', () => {
+            serverBtn.style.display = 'none'; 
+            stopServerBtn.style.display = 'block'; 
+            ipcRenderer.send('start-server');
+        });
+
+        stopServerBtn.addEventListener('click', () => {
+            stopServerBtn.style.display = 'none'; 
+            serverBtn.style.display = 'block'; 
+            ipcRenderer.send('stop-server');
+        });
+
+        ipcRenderer.on('conversion-status', (e, msg) => { statusText.innerText = msg; });
+        ipcRenderer.on('conversion-progress', (e, percent) => {
+            progressBar.style.width = `${percent}%`;
+            statusText.innerText = `Processing: ${percent}%`;
+        });
+        ipcRenderer.on('conversion-complete', (e, msg) => {
+            statusText.innerText = msg;
+            statusText.style.color = '#00ff88';
+            progressBar.style.background = '#00ff88';
+        });
+        ipcRenderer.on('server-status', (e, msg) => { statusText.innerText = msg; });
+    </script>
+</body>
+</html>

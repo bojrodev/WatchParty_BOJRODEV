@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BOJRO ELEGANCE</title>
+    <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+    <script src="/socket.io/socket.io.js"></script>
+    <style>
+        /* Import a cinematic font for the title */
+        @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Inter:wght@400;600&display=swap');
+
+        :root {
+            --bg-dark: #0a0e17;
+            --bojro-blue: #00e5ff;
+            --panel-bg: #131a2a;
+            --text-light: #e2e8f0;
+        }
+
+        body { 
+            font-family: 'Inter', Arial, sans-serif; 
+            background: radial-gradient(circle at top, #111a2e 0%, var(--bg-dark) 100%);
+            color: var(--text-light); 
+            margin: 0; 
+            padding: 20px 10px; 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            min-height: 100vh;
+            box-sizing: border-box;
+        }
+
+        /* The Title */
+        .page-title {
+            font-family: 'Cinzel', serif;
+            font-size: clamp(2rem, 5vw, 3rem);
+            font-weight: 700;
+            margin: 0 0 20px 0;
+            letter-spacing: 4px;
+            color: #fff;
+            text-shadow: 0 0 20px rgba(0, 229, 255, 0.5);
+            text-align: center;
+        }
+
+        /* Responsive Video Container - Forces 16:9 aspect ratio */
+        .video-container { 
+            position: relative; 
+            width: 100%; 
+            max-width: 900px; 
+            aspect-ratio: 16 / 9;
+            margin-bottom: 20px;
+        }
+
+        video { 
+            width: 100%; 
+            height: 100%; 
+            border-radius: 12px; 
+            background: black; 
+            display: block; 
+            border: 2px solid var(--bojro-blue);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8), 0 0 20px rgba(0, 229, 255, 0.2);
+            object-fit: contain;
+        }
+        
+        /* Remove borders and shadows when the video goes full screen */
+        video:fullscreen {
+            border: none;
+            border-radius: 0;
+            box-shadow: none;
+        }
+        video:-webkit-full-screen {
+            border: none;
+            border-radius: 0;
+            box-shadow: none;
+        }
+        
+        /* The invisible unlock button overlay */
+        #unlockOverlay { 
+            display: flex; 
+            position: absolute; 
+            top: 0; left: 0; 
+            width: 100%; height: 100%; 
+            background: rgba(10, 14, 23, 0.85); 
+            backdrop-filter: blur(5px);
+            z-index: 20; 
+            color: var(--bojro-blue); 
+            justify-content: center; 
+            align-items: center; 
+            cursor: pointer; 
+            border-radius: 10px; 
+            flex-direction: column;
+            border: 2px solid var(--bojro-blue);
+            box-sizing: border-box;
+        }
+        #unlockOverlay h3 { margin: 0 0 10px 0; font-size: 1.5rem; text-transform: uppercase; letter-spacing: 2px; }
+        #unlockOverlay p { margin: 0; font-size: 14px; color: #a0aec0; }
+
+        /* Chat Layout */
+        #chat { 
+            width: 100%; 
+            max-width: 900px; 
+            background: var(--panel-bg); 
+            padding: 15px; 
+            border-radius: 12px; 
+            box-sizing: border-box; 
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+        }
+        
+        #messages { 
+            list-style-type: none; 
+            padding: 0; 
+            height: 250px; 
+            overflow-y: auto; 
+            margin: 0 0 15px 0; 
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        
+        #messages li { 
+            padding: 10px 15px; 
+            background: rgba(255, 255, 255, 0.03); 
+            border-left: 3px solid var(--bojro-blue);
+            border-radius: 6px;
+            font-size: 0.95rem;
+            line-height: 1.4;
+            word-wrap: break-word;
+        }
+
+        /* Custom Scrollbar for Chat */
+        #messages::-webkit-scrollbar { width: 8px; }
+        #messages::-webkit-scrollbar-track { background: transparent; }
+        #messages::-webkit-scrollbar-thumb { background: rgba(0, 229, 255, 0.3); border-radius: 4px; }
+
+        .chat-input { display: flex; gap: 10px; }
+        
+        input[type="text"] { 
+            flex-grow: 1; 
+            padding: 12px 15px; 
+            border-radius: 8px; 
+            border: 1px solid rgba(255,255,255,0.1); 
+            background: rgba(0,0,0,0.3);
+            color: white;
+            font-size: 1rem;
+            outline: none;
+            transition: border 0.3s;
+        }
+        input[type="text"]:focus {
+            border-color: var(--bojro-blue);
+        }
+
+        button { 
+            padding: 12px 25px; 
+            cursor: pointer; 
+            border: none; 
+            border-radius: 8px; 
+            background: var(--bojro-blue); 
+            color: #000; 
+            font-weight: 700; 
+            font-size: 1rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 229, 255, 0.3);
+        }
+    </style>
+</head>
+<body>
+
+    <h1 class="page-title">BOJRO ELEGANCE</h1>
+
+    <div class="video-container">
+        <div id="unlockOverlay" onclick="unlockVideo()">
+            <h3>Tap to Connect</h3>
+            <p>Unlock Audio & Sync</p>
+        </div>
+        
+        <video id="videoPlayer" controls playsinline>
+            <track label="English" kind="subtitles" srclang="en" src="/video/subs.vtt" default>
+        </video>
+    </div>
+
+    <div id="chat">
+        <ul id="messages"></ul>
+        <div class="chat-input">
+            <input type="text" id="chatInput" placeholder="Type a message..." onkeypress="handleKeyPress(event)">
+            <button onclick="sendMessage()">Send</button>
+        </div>
+    </div>
+
+    <script>
+        const socket = io();
+        const video = document.getElementById('videoPlayer');
+        const unlockOverlay = document.getElementById('unlockOverlay');
+
+        // Automatically determine Host
+        const isHost = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+
+        if (isHost) {
+            // Hide the overlay for you, since you are on PC and don't need it
+            unlockOverlay.style.display = 'none';
+        }
+
+        // --- THE UNLOCK FUNCTION ---
+        function unlockVideo() {
+            unlockOverlay.style.display = 'none'; // Hide the overlay
+            // Quickly play and pause to tell her phone "User interacted!"
+            video.play().then(() => {
+                video.pause();
+                console.log("Video unlocked and ready for host commands.");
+            }).catch(e => console.log("Unlock failed: ", e));
+        }
+
+        // Load the HLS Video Stream
+        if (Hls.isSupported()) {
+            const hls = new Hls();
+            hls.loadSource('/video/stream.m3u8');
+            hls.attachMedia(video);
+        }
+
+        // --- HOST LOGIC ---
+        if (isHost) {
+            video.onplay = () => socket.emit('sync-video', { action: 'play', time: video.currentTime });
+            video.onpause = () => socket.emit('sync-video', { action: 'pause', time: video.currentTime });
+            video.onseeked = () => socket.emit('sync-video', { action: 'seek', time: video.currentTime });
+
+            setInterval(() => {
+                socket.emit('periodic-sync', { time: video.currentTime, isPaused: video.paused });
+            }, 3000); 
+        }
+
+        // --- CLIENT LOGIC ---
+        if (!isHost) {
+            socket.on('sync-video', (data) => {
+                if (Math.abs(video.currentTime - data.time) > 1) {
+                    video.currentTime = data.time;
+                }
+                
+                // Add a .catch() to silently handle the error if she hasn't tapped yet
+                if (data.action === 'play') video.play().catch(e => console.log("Waiting for user interaction..."));
+                if (data.action === 'pause') video.pause();
+            });
+
+            socket.on('periodic-sync', (data) => {
+                if (Math.abs(video.currentTime - data.time) > 1) {
+                    video.currentTime = data.time;
+                }
+                if (data.isPaused && !video.paused) {
+                    video.pause();
+                } else if (!data.isPaused && video.paused) {
+                    // Also catch the error here
+                    video.play().catch(e => console.log("Waiting for user interaction..."));
+                }
+            });
+        }
+
+        // --- CHAT LOGIC ---
+        function sendMessage() {
+            const input = document.getElementById('chatInput');
+            if (input.value.trim() !== "") {
+                socket.emit('chat-message', input.value);
+                input.value = '';
+            }
+        }
+
+        function handleKeyPress(e) {
+            if (e.key === 'Enter') {
+                sendMessage();
+            }
+        }
+
+        socket.on('chat-message', (msg) => {
+            const li = document.createElement('li');
+            li.textContent = msg;
+            document.getElementById('messages').appendChild(li);
+            const msgBox = document.getElementById('messages');
+            msgBox.scrollTop = msgBox.scrollHeight;
+        });
+    </script>
+</body>
+</html>

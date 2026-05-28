@@ -1,0 +1,33 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Runtime data
+pids
+*.pid
+*.seed
+*.pid.lock
+
+# Dependency directories
+node_modules/
+jspm_packages/
+
+# Optional npm cache directory
+.npm
+
+# Output directory for builds
+dist/
+
+# Operating System Files
+.DS_Store
+Thumbs.db
+
+# Project temporary chunks and videos (just in case)
+video/
+*.mp4
+*.mkv
+*.ts
+*.m3u8
